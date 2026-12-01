@@ -14,7 +14,10 @@ export function spawnWolves(state) {
     else { x = WORLD_W - 60; y = state.rng.range(60, WORLD_H - 60); }
     state.wolves.push({
       x, y, hp: WOLF_HP, cd: state.rng.range(0, 0.6),
-      mode: 'hunt', flash: 0, stepT: state.rng.range(0, 0.4), seed: state.rng.range(0, 10),
+      mode: 'hunt', flash: 0, stepT: state.rng.range(0, 0.4),
+      // The spawn index: wolves take turns circling the fire each way, so they
+      // spread around it instead of bunching on one side.
+      seed: i,
     });
   }
   state.spawnedTonight = true;
@@ -31,10 +34,15 @@ export function updateWolves(state, dt) {
     if (w.cd > 0) w.cd -= dt;
     const dx = p.x - w.x, dy = p.y - w.y;
     const d = Math.sqrt(dx * dx + dy * dy) || 1;
-    // Dawn sends them home.
+    // Dawn sends them home, straight for the nearest edge.
     if (phase === 'day' || state.over) {
-      const ex = w.x < WORLD_W / 2 ? -1 : 1;
-      const ey = w.y < WORLD_H / 2 ? -1 : 1;
+      const dl = w.x, dr = WORLD_W - w.x, dt = w.y, db = WORLD_H - w.y;
+      const m = Math.min(dl, dr, dt, db);
+      let ex = 0, ey = 0;
+      if (m === dl) ex = -1;
+      else if (m === dr) ex = 1;
+      else if (m === dt) ey = -1;
+      else ey = 1;
       const pos = moveCircle(state, w.x, w.y, 16, ex * WOLF_SPEED * 1.2 * dt, ey * WOLF_SPEED * 1.2 * dt);
       w.x = pos.x; w.y = pos.y;
       if (w.x < 30 || w.x > WORLD_W - 30 || w.y < 30 || w.y > WORLD_H - 30) state.wolves.splice(i, 1);
@@ -48,7 +56,7 @@ export function updateWolves(state, dt) {
       const fd = Math.sqrt(fx * fx + fy * fy) || 1;
       const want = FIRE_KEEP_R + 25;
       const radial = (want - fd) / want;
-      const tangent = (w.seed % 2 === 0 ? 1 : -1);
+      const tangent = (Math.floor(w.seed) % 2 === 0 ? 1 : -1);
       tx = (fx / fd) * radial + (-fy / fd) * tangent * 0.8;
       ty = (fy / fd) * radial + (fx / fd) * tangent * 0.8;
       const tl = Math.sqrt(tx * tx + ty * ty) || 1;

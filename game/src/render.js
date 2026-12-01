@@ -331,6 +331,16 @@ export function createRenderer(canvas) {
       if (s.kind === 'fire') hole(s.x - cam.x, s.y - cam.y, FIRE_LIGHT_R);
       if (s.kind === 'torch' && s.fuel > 0) hole(s.x - cam.x, s.y - cam.y, TORCH_LIGHT_R);
     }
+    // The wolves are never fully hidden: the dark thins a little around each
+    // one, so the threat reads even beyond the firelight.
+    for (const w of state.wolves) {
+      const wx = w.x - cam.x, wy = w.y - cam.y;
+      const g = lctx.createRadialGradient(wx, wy, 4, wx, wy, 46);
+      g.addColorStop(0, 'rgba(0,0,0,0.4)');
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      lctx.fillStyle = g;
+      lctx.beginPath(); lctx.arc(wx, wy, 46, 0, Math.PI * 2); lctx.fill();
+    }
     ctx.drawImage(light, 0, 0);
   }
 
@@ -344,13 +354,13 @@ export function createRenderer(canvas) {
       const pulse = 0.7 + Math.sin(time * 5 + w.seed * 7) * 0.3;
       ctx.save();
       ctx.shadowColor = '#ff3b30';
-      ctx.shadowBlur = 8 * pulse;
+      ctx.shadowBlur = 10 * pulse;
       ctx.fillStyle = '#ff5148';
       ctx.beginPath();
-      ctx.arc(x + dir * 24, y - 8, 2.6, 0, Math.PI * 2);
+      ctx.arc(x + dir * 24, y - 8, 3.4, 0, Math.PI * 2);
       ctx.fill();
       ctx.beginPath();
-      ctx.arc(x + dir * 28, y - 6, 2.2, 0, Math.PI * 2);
+      ctx.arc(x + dir * 28, y - 6, 3, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     }

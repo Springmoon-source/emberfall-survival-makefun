@@ -36,8 +36,9 @@ function autopilot(state, goals) {
   const phase = phaseOf(state.time);
   if (p.hunger < 55 && p.berries > 0) input.eat = 'berry';
   // A wolf closing in while the player is out gathering: run for home and fight
-  // only when it is already in axe range.
-  const threat = nearestOf(state.wolves, p.x, p.y, 170);
+  // only when it is already in axe range. By day the wolves are fleeing, so
+  // only one right on top of the player matters.
+  const threat = nearestOf(state.wolves, p.x, p.y, phase === 'day' ? 70 : 170);
   if (threat && phase !== 'night') {
     const fire = state.structures.find((s) => s.kind === 'fire');
     const safe = fire || state.home;
@@ -153,7 +154,7 @@ function simulate(state, until) {
     advance(state, STEP, autopilot(state, goals));
     if (state.over && !state.won) break;
     if (until.name === 'day' && state.time >= 40) break;
-    if (until.name === 'night' && state.time >= 118) break;
+    if (until.name === 'night' && state.time >= 132) break;
     if (until.name === 'base' && state.day === 2 && state.time >= 45) break;
     if (until.name === 'dawn' && state.day === 2 && state.time >= 6) break;
   }
